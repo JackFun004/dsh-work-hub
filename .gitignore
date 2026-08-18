@@ -1,0 +1,14 @@
+# 依赖（真实目录含 ssh2/esbuild 二进制；软链指向 npx 根）
+node_modules
+node_modules/
+packages/*/node_modules
+node_modules/
+
+# 构建产物可选择提交（部署可用）；如不想要可取消注释
+# packages/dsh-client-ui-workhub/lib/client.js
+# packages/dsh-client-ui-workhub/lib/client.js.map
+
+# 系统与临时
+.DS_Store
+*.log
+.smoke/
