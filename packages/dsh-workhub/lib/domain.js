@@ -11,6 +11,7 @@
  */
 import { defineDomain, domainTable } from '@deepseek-ai/dsh-storage-domain'
 import z from 'zod'
+import { PERMISSION_MODES } from './modes.js'
 
 /** 三级权限：与 DSH 沙箱 SandboxMode 语义一一对应。 */
 export const PERMISSIONS = ['read-only', 'workspace-write', 'danger-full-access']
@@ -60,6 +61,14 @@ export const sessionEntrySchema = z.object({
   lastActiveAt: z.string().optional(),
   /** 用户/助手消息计数。 */
   messageCount: z.number(),
+  /**
+   * 会话级 work-hub 权限模式（输入框下方选择器）。缺省 undefined = custom。
+   * 注意：模式**不写入会话事件日志**——DSH 会话读取器只认识 harness 内置
+   * 事件类型，插件自定义事件（如旧的 `workhub/permission-mode`）会让日志在
+   * 重启后无法加载（SessionFormatUnsupportedError）。模式是 work-hub 域状态，
+   * 存这里（sessions 索引条目），重启后由 entities.getMode 恢复。
+   */
+  mode: z.enum(PERMISSION_MODES).optional(),
 })
 
 export const workHubSchema = z.object({

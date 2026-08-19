@@ -276,7 +276,7 @@ export function registerTools(ctx, entities, context, remoteOps) {
     // ---------------- 远程操作（P2，ssh 主机） ----------------
     defineTool({
       name: 'workhub_exec',
-      description: '在远程主机的指定工作区执行命令（ssh 主机）。权限：read-only 拒绝；workspace-write 沙箱优先（bwrap），无沙箱或命令越界走审批；danger-full-access 直接执行。',
+      description: '在远程主机的指定工作区执行命令（ssh 主机）。权限：只读工作区在目标主机全只读时直接拒绝，否则越界执行转审批；workspace-write 沙箱优先（bwrap），无沙箱或命令越界走审批；danger-full-access 直接执行。',
       parameters: {
         workspaceId: { type: 'string', required: true, description: '工作区 id（见 workhub_list）' },
         command: { type: 'string', required: true, description: '远程命令' },
@@ -315,7 +315,7 @@ export function registerTools(ctx, entities, context, remoteOps) {
 
     defineTool({
       name: 'workhub_write',
-      description: '写远程主机工作区内的文件（ssh 主机）。read-only 拒绝；workspace-write 仅限工作区内路径。',
+      description: '写远程主机工作区内的文件（ssh 主机）。只读工作区在目标主机全只读时直接拒绝，否则越界写转审批；workspace-write 仅限工作区内路径。',
       parameters: {
         workspaceId: { type: 'string', required: true },
         path: { type: 'string', required: true, description: '相对工作区或绝对路径（须在工作区内）' },
@@ -325,9 +325,9 @@ export function registerTools(ctx, entities, context, remoteOps) {
         schema: { type: 'object', additionalProperties: true },
         render: (args, value) => text(value),
       },
-      execute: async (args) => {
+      execute: async (args, exec) => {
         if (remoteOps === undefined) return { status: 'error', error: 'remote operations unavailable (no ssh transport)' }
-        return remoteOps.writeFile({ workspaceId: args.workspaceId, path: args.path, content: args.content })
+        return remoteOps.writeFile({ workspaceId: args.workspaceId, path: args.path, content: args.content, agent: exec?.agent })
       },
     }),
 

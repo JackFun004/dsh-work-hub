@@ -1,6 +1,6 @@
 {
   "name": "dsh-client-ui-workhub",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Work Hub management page in Settings (P3), backed by the workhub Host Remote",
   "private": true,
   "type": "module",

@@ -25,6 +25,9 @@ import { Remote, TypertRemoteService } from '@deepseek-ai/dsh-typert-protocol'
 import { mkdirSync, realpathSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
+import { runBootstrap } from './bootstrap.js'
+import { effectivePermission, assertMode } from './modes.js'
+import { listWorkhubCredentials, addWorkhubCredential } from './credentials.js'
 
 // ---------------------------------------------------------------------------
 // TS 新装饰器 helper（tslib 标准实现，复刻自
@@ -95,12 +98,14 @@ export class WorkhubService extends TypertRemoteService {
   /**
    * @param ctx - 插件 fiber ctx（服务挂载点；fiber 卸载自动注销）。
    * @param entities - createEntityLayer(domain) 返回的实体层。
+   * @param modeOf - sessionId → 权限模式（lib/modes.js）；缺省恒 custom。
    */
-  constructor(ctx, entities, transport) {
+  constructor(ctx, entities, transport, modeOf) {
     super(ctx, 'workhub')
     this.ctx = ctx
     this.entities = entities
     this.transport = transport
+    this.modeOf = modeOf
     __runInitializers(this, _instanceExtraInitializers)
   }
 
@@ -143,6 +148,64 @@ export class WorkhubService extends TypertRemoteService {
     return await this.entities.createHost(request ?? {})
   }
 
+  /**
+   * 会话的 work-hub 权限模式状态（输入框下方选择器数据源）：
+   * - mode：当前模式（custom 缺省）；
+   * - workspaces：该 work-hub 各工作区 { dir, permission, effective }；
+   * - readOnlyUpgrades：切换 workhub-write / full-access 时将被升级为可写的
+   *   只读工作区（确认弹窗内容）；
+   * - remoteHosts：涉及主机中 type=ssh 的（full-access 确认弹窗额外列出）。
+   * 未归属会话返回 { bound: false }。
+   */
+  async permissionStatus(request) {
+    const sessionId = request?.sessionId
+    if (!sessionId || typeof sessionId !== 'string') throw new Error('work-hub: sessionId is required')
+    const hub = this.entities.workHubOf(sessionId)
+    if (!hub) return { bound: false, sessionId }
+    const mode = (this.modeOf ? this.modeOf(sessionId) : undefined) ?? 'custom'
+    const wsList = this.entities.listWorkspaces(hub.id)
+    const involvedHosts = [...new Set(wsList.map((ws) => ws.hostId))]
+      .map((hid) => this.entities.getHost(hid))
+      .filter(Boolean)
+    return {
+      bound: true,
+      sessionId,
+      workHubId: hub.id,
+      workHubTitle: hub.title,
+      mode,
+      workspaces: wsList.map((ws) => ({
+        dir: ws.dir,
+        permission: ws.permission,
+        effective: effectivePermission(ws.permission, mode),
+      })),
+      readOnlyUpgrades: wsList
+        .filter((ws) => ws.permission === 'read-only')
+        .map((ws) => ({ dir: ws.dir, permission: ws.permission })),
+      remoteHosts: involvedHosts.filter((h) => h.type === 'ssh').map((h) => ({ id: h.id, name: h.name })),
+    }
+  }
+
+  /** 设置会话的 work-hub 权限模式（写入域存储 sessions 索引，重启可恢复）。 */
+  async setPermissionMode(request) {
+    const sessionId = request?.sessionId
+    const mode = assertMode(request?.mode)
+    if (!sessionId || typeof sessionId !== 'string') throw new Error('work-hub: sessionId is required')
+    const applied = await this.entities.setMode(sessionId, mode)
+    if (!applied) throw new Error('work-hub: session is not bound to any work-hub')
+    return { ok: true, sessionId, mode }
+  }
+
+  /** 列出符合 work-hub 约定的既有凭据（{ name, type, ref }）。 */
+  async listCredentials() {
+    return { credentials: listWorkhubCredentials() }
+  }
+
+  /** 添加凭据：{ name, type: 'key'|'password', password?, keyFilePath? } → 写入 YAML（credentials.set）。 */
+  async addCredential(request) {
+    const credentials = this.ctx.get('credentials')
+    return await addWorkhubCredential(credentials, request ?? {})
+  }
+
   /** 创建 work-hub。 */
   async createWorkHub(request) {
     return await this.entities.createWorkHub(request ?? {})
@@ -168,31 +231,19 @@ export class WorkhubService extends TypertRemoteService {
     return await this.entities.bindSession(request?.sessionId, request?.workHubId)
   }
 
-  /** 迁移：为每个原生 workspace 建同名 work-hub，并把其会话并入历史。 */
+  /** 迁移：默认本机 + 为每个原生 workspace 建同名 work-hub、登记目录工作区、并入会话。 */
   async migrateFromWorkspaces() {
     const registry = this.ctx.get('workspaceRegistry')
     if (!registry) throw new Error('work-hub: workspaceRegistry unavailable')
-    const workspaces = registry.list()
-    const workhubs = this.entities.listWorkHubs()
-    const byTitle = new Map(workhubs.map((h) => [h.title, h]))
-    let created = 0
-    let merged = 0
-    for (const ws of workspaces) {
-      let hub = byTitle.get(ws.title)
-      if (!hub) {
-        hub = await this.entities.createWorkHub({ title: ws.title })
-        byTitle.set(hub.title, hub)
-        created += 1
-      }
-      // 并入会话索引（幂等：已在 sessions 里的跳过）
-      const known = new Set(hub.sessions.map((entry) => entry.sessionId))
-      const missing = (ws.sessionIds ?? []).filter((id) => !known.has(id))
-      if (missing.length > 0) {
-        await this.entities.mergeHubSessions(hub.id, missing)
-        merged += missing.length
-      }
+    const out = await runBootstrap(this.ctx, this.entities)
+    return {
+      workspaces: out.migrated.length,
+      created: out.createdHubs,
+      merged: out.mergedSessions,
+      workspacesAdded: out.addedWorkspaces,
+      localHostSeeded: out.localHostSeeded,
+      items: out.migrated,
     }
-    return { workspaces: workspaces.length, created, merged }
   }
 
   /** 主机连接状态：local 恒 ok；ssh 做一次轻量 exec（8s 超时）。 */
@@ -552,8 +603,68 @@ __esDecorate(
   null,
   _instanceExtraInitializers,
 )
+__esDecorate(
+  WorkhubService,
+  null,
+  [Remote('permissionStatus')],
+  {
+    kind: 'method',
+    name: 'permissionStatus',
+    static: false,
+    private: false,
+    access: { has: (obj) => 'permissionStatus' in obj, get: (obj) => obj.permissionStatus },
+    metadata: _metadata,
+  },
+  null,
+  _instanceExtraInitializers,
+)
+__esDecorate(
+  WorkhubService,
+  null,
+  [Remote('setPermissionMode')],
+  {
+    kind: 'method',
+    name: 'setPermissionMode',
+    static: false,
+    private: false,
+    access: { has: (obj) => 'setPermissionMode' in obj, get: (obj) => obj.setPermissionMode },
+    metadata: _metadata,
+  },
+  null,
+  _instanceExtraInitializers,
+)
+__esDecorate(
+  WorkhubService,
+  null,
+  [Remote('listCredentials')],
+  {
+    kind: 'method',
+    name: 'listCredentials',
+    static: false,
+    private: false,
+    access: { has: (obj) => 'listCredentials' in obj, get: (obj) => obj.listCredentials },
+    metadata: _metadata,
+  },
+  null,
+  _instanceExtraInitializers,
+)
+__esDecorate(
+  WorkhubService,
+  null,
+  [Remote('addCredential')],
+  {
+    kind: 'method',
+    name: 'addCredential',
+    static: false,
+    private: false,
+    access: { has: (obj) => 'addCredential' in obj, get: (obj) => obj.addCredential },
+    metadata: _metadata,
+  },
+  null,
+  _instanceExtraInitializers,
+)
 
-/** 便捷工厂：apply 里 `createWorkhubService(ctx, entities)` 一行接入。 */
-export function createWorkhubService(ctx, entities, transport) {
-  return new WorkhubService(ctx, entities, transport)
+/** 便捷工厂：apply 里 `createWorkhubService(ctx, entities, transport, modeOf)` 一行接入。 */
+export function createWorkhubService(ctx, entities, transport, modeOf) {
+  return new WorkhubService(ctx, entities, transport, modeOf)
 }

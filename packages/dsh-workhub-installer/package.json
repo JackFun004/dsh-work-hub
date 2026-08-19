@@ -1,0 +1,14 @@
+{
+  "name": "dsh-workhub-installer",
+  "version": "0.2.0",
+  "description": "One-command installer for the work-hub DSH plugins (host + client UI): cross-platform (Windows junction / POSIX symlink) profile wiring + cordis.patch.yml patch, idempotent.",
+  "private": true,
+  "type": "module",
+  "bin": {
+    "dsh-workhub-install": "lib/cli.mjs"
+  },
+  "files": [
+    "lib"
+  ],
+  "license": "MIT"
+}

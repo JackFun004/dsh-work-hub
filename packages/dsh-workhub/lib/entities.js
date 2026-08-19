@@ -7,6 +7,7 @@ import { randomUUID } from 'node:crypto'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { PERMISSIONS } from './domain.js'
+import { effectivePermission } from './modes.js'
 
 /** 一条会话历史索引项的变更辅助。 */
 function upsertSession(sessions, sessionId, now) {
@@ -245,15 +246,17 @@ export function createEntityLayer(domain) {
      */
     hubForCwd(cwd) {
       if (typeof cwd !== 'string' || cwd === '') return undefined
+      const norm = (s) => s.replace(/\\/g, '/')
+      const ncwd = norm(cwd)
       for (const [, ws] of workspaces.entries()) {
-        if (ws.dir === cwd) {
+        if (norm(ws.dir) === ncwd) {
           const hub = workhubs.get(ws.workHubId)
           if (hub) return hub
         }
       }
       const dshHome = process.env.DSH_HOME ?? join(homedir(), '.dsh')
       for (const [, hub] of workhubs.entries()) {
-        if (cwd === join(dshHome, 'workhub', hub.id)) return hub
+        if (norm(cwd) === norm(join(dshHome, 'workhub', hub.id))) return hub
       }
       return undefined
     },
@@ -381,6 +384,93 @@ export function createEntityLayer(domain) {
       }
       return false
     },
+    /**
+     * 按标题查 work-hub（首名命中；标题重复时取最早创建）。
+     */
+    workHubByTitle(title) {
+      for (const [, hub] of workhubs.entries()) {
+        if (hub.title === title) return hub
+      }
+      return undefined
+    },
+
+    // ---------- 会话权限模式（域存储；不写会话事件日志） ----------
+    /**
+     * 会话的 work-hub 权限模式（sessions 索引条目的 `mode` 字段）；
+     * 无归属或无记录返回 undefined（custom 语义）。
+     */
+    getMode(sessionId) {
+      if (!sessionId || typeof sessionId !== 'string') return undefined
+      const hub = hubForSession(workhubs, sessionId)
+      if (!hub) return undefined
+      return hub.sessions.find((s) => s.sessionId === sessionId)?.mode
+    },
+    /**
+     * 设置会话权限模式（幂等；仅对已归属某 work-hub 的会话生效）。
+     * 返回是否写入成功（false = 会话尚未归属任何 work-hub）。
+     */
+    async setMode(sessionId, mode) {
+      if (!sessionId || typeof sessionId !== 'string') throw new Error('work-hub: sessionId is required')
+      const hub = hubForSession(workhubs, sessionId)
+      if (!hub) return false
+      const at = now()
+      await workhubs.update(hub.id, (cur) => ({
+        ...cur,
+        sessions: cur.sessions.map((s) => (s.sessionId === sessionId ? { ...s, mode } : s)),
+        updatedAt: at,
+      }))
+      return true
+    },
+    /** 某目录已被登记为某 work-hub 的工作区 → 返回该 hub（用于迁移去重，避免重命名后重复建）。 */
+    workHubWithWorkspaceDir(dir) {
+      const norm = (s) => s.replace(/\\/g, '/')
+      const nd = norm(dir)
+      for (const [, ws] of workspaces.entries()) {
+        if (norm(ws.dir) !== nd) continue
+        const hub = workhubs.get(ws.workHubId)
+        if (hub) return hub
+      }
+      return undefined
+    },
+    /** (workHubId, hostId, dir) 三重去重查工作区；无则 undefined。 */
+    workspaceOf(workHubId, hostId, dir) {
+      const norm = (s) => s.replace(/\\/g, '/')
+      const nd = norm(dir)
+      for (const [, ws] of workspaces.entries()) {
+        if (ws.workHubId === workHubId && ws.hostId === hostId && norm(ws.dir) === nd) return ws
+      }
+      return undefined
+    },
+    /** 按目录精确查工作区（任意 hub/主机；分隔符归一）；无则 undefined。 */
+    workspaceForDir(dir) {
+      const norm = (s) => s.replace(/\\/g, '/')
+      const nd = norm(dir)
+      for (const [, ws] of workspaces.entries()) {
+        if (norm(ws.dir) === nd) return ws
+      }
+      return undefined
+    },
+    /** 按路径前缀命中工作区（文件路径 → 所属工作区；分隔符归一）；无则 undefined。 */
+    workspaceForPath(p) {
+      if (typeof p !== 'string') return undefined
+      const norm = (s) => s.replace(/\\/g, '/')
+      const np = norm(p)
+      for (const [, ws] of workspaces.entries()) {
+        const dir = norm(ws.dir)
+        if (np === dir || np.startsWith(dir.endsWith('/') ? dir : dir + '/')) return ws
+      }
+      return undefined
+    },
+    /** 该主机是否所有工作区（任意 hub）都是 read-only（无工作区视为否）。 */
+    hostAllReadOnly(hostId) {
+      let found = false
+      for (const [, ws] of workspaces.entries()) {
+        if (ws.hostId !== hostId) continue
+        found = true
+        if (ws.permission !== 'read-only') return false
+      }
+      return found
+    },
     /** 该 work-hub 涉及的主机 id 集合（由工作区推导）。 */
     hubHostIds(workHubId) {
       const set = new Set()
@@ -401,15 +491,20 @@ export function createEntityLayer(domain) {
 
     // ---------- 权限执行辅助 ----------
     /**
-     * 返回某路径命中的"只读" work-hub 工作区信息；未命中返回 undefined。
+     * 返回某路径命中的"生效只读" work-hub 工作区信息；未命中返回 undefined。
+     * mode 为会话权限模式（lib/modes.js）：read-only 时全部工作区只读，
+     * workhub-write / full-access 时不再拒绝；缺省 custom 按存储 permission。
      * 路径为规范化绝对路径（本地 fs 目标 displayPath 即 canonical）。
      */
-    readOnlyViolationForPath(p) {
+    readOnlyViolationForPath(p, mode) {
       if (typeof p !== 'string') return undefined
+      // Windows 路径分隔符统一为 '/' 后再做前缀判定（存库目录与 fs 目标均为规范绝对路径）。
+      const norm = (s) => s.replace(/\\/g, '/')
+      const np = norm(p)
       for (const [, ws] of workspaces.entries()) {
-        if (ws.permission !== 'read-only') continue
-        const dir = ws.dir
-        if (p === dir || p.startsWith(dir.endsWith('/') ? dir : dir + '/')) {
+        if (effectivePermission(ws.permission, mode) !== 'read-only') continue
+        const dir = norm(ws.dir)
+        if (np === dir || np.startsWith(dir.endsWith('/') ? dir : dir + '/')) {
           const host = hosts.get(ws.hostId)
           const hub = workhubs.get(ws.workHubId)
           return {

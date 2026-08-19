@@ -47,6 +47,7 @@ import {
   IconArchiveOutline20,
   IconTrashOutline16,
   IconTriangleRightFill14,
+  IconChevronDownOutline14,
 } from '@deepseek-ai/dsh-client-ui-primitives'
 
 /** locale 命名空间（插件自有词典）。 */
@@ -68,16 +69,6 @@ const zh = {
   'section.desc': '多主机工作区 + 三级权限，会话自动归属。所有操作即时写入持久域。',
   'refresh': '刷新',
   'loading': '加载中…',
-  // 引导
-  'guide.title': '快速开始',
-  'guide.desc': '按顺序完成以下步骤，即可让 AI 在本机或远程主机的工作区内排障。',
-  'guide.step1': '创建主机',
-  'guide.step1.desc': '在下方「主机管理」添加一台主机（本机或 SSH）。',
-  'guide.step2': '创建 work-hub',
-  'guide.step2.desc': '在「Work-hub 管理」新建一个排障工作台。',
-  'guide.step3': '添加工作区',
-  'guide.step3.desc': '把主机目录挂进 work-hub 并设定权限。',
-  'guide.done': '全部完成 🎉 现在可以直接让 AI 使用 work-hub 了。',
   // 反馈横幅
   'notice.hostCreated': '主机已创建',
   'notice.hubCreated': 'work-hub 已创建',
@@ -111,6 +102,13 @@ const zh = {
   'hosts.sshUsername': '用户名',
   'hosts.sshAuthType': '认证方式',
   'hosts.sshCredentialRef': '凭据引用',
+  'hosts.cred': '凭据',
+  'hosts.credAdd': '＋ 添加凭据',
+  'hosts.credName': '凭据名（字母数字下划线）',
+  'hosts.credKeyPath': '密钥文件路径',
+  'hosts.credPassword': '口令',
+  'hosts.credSave': '保存凭据',
+  'hosts.credCancel': '取消',
   // work-hub 管理
   'hubs.title': 'Work-hub 管理',
   'hubs.empty': '（无 work-hub）',
@@ -172,6 +170,26 @@ const zh = {
   // hero 选择器
   'hero.empty': '（暂无 work-hub，请先在侧边栏或设置页创建）',
   'hero.meta': '{n} 工作区 · {m} 会话',
+  // 权限模式选择器（输入框下方，work-hub 逻辑）
+  'pm.title': 'work-hub 权限模式',
+  'pm.custom': 'Custom',
+  'pm.custom.desc': '按 work-hub 各工作区自身配置的权限生效',
+  'pm.readOnly': 'Read Only',
+  'pm.readOnly.desc': '该 work-hub 所有工作区只读',
+  'pm.write': 'Workhub Write',
+  'pm.write.desc': '该 work-hub 所有工作区可写',
+  'pm.full': 'Full Access',
+  'pm.full.desc': '该 work-hub 所有涉及主机可写',
+  'pm.write.confirm.title': '启用 Workhub Write？',
+  'pm.write.confirm.desc': '以下原本配置为只读的工作区将被升级为可写：',
+  'pm.write.confirm.enable': '启用 Workhub Write',
+  'pm.full.confirm.title': '确认启用 Full Access？',
+  'pm.full.confirm.desc': 'Full access 下该 work-hub 所有涉及主机（含远程）均可写，将减少确认步骤并可直接执行更多操作。仅建议在你信任当前任务时使用。',
+  'pm.full.confirm.upgrades': '以下原本只读的工作区将被升级为可写：',
+  'pm.full.confirm.remote': '涉及的远程主机：',
+  'pm.full.confirm.enable': '启用 Full Access',
+  'pm.confirm.ack': '我已了解风险，并愿意继续',
+  'pm.confirm.cancel': '取消',
 }
 const en = {
   'section.label': 'Work Hub',
@@ -179,15 +197,6 @@ const en = {
   'section.desc': 'Multi-host workspaces with three-level permissions; sessions auto-attach to the hub that created them. Changes persist immediately.',
   'refresh': 'Refresh',
   'loading': 'Loading…',
-  'guide.title': 'Quick Start',
-  'guide.desc': 'Complete these steps to let the AI work inside your local or remote workspaces.',
-  'guide.step1': 'Create a host',
-  'guide.step1.desc': 'Add a host (local or SSH) in the Host Management section below.',
-  'guide.step2': 'Create a work-hub',
-  'guide.step2.desc': 'Create a new work-hub as your troubleshooting workspace.',
-  'guide.step3': 'Add a workspace',
-  'guide.step3.desc': 'Attach a host directory to the work-hub and set its permission.',
-  'guide.done': 'All done 🎉 You can now ask the AI to use work-hub directly.',
   'notice.hostCreated': 'Host created',
   'notice.hubCreated': 'Work-hub created',
   'notice.workspaceAdded': 'Workspace added',
@@ -219,6 +228,13 @@ const en = {
   'hosts.sshUsername': 'Username',
   'hosts.sshAuthType': 'Auth type',
   'hosts.sshCredentialRef': 'Credential ref',
+  'hosts.cred': 'Credential',
+  'hosts.credAdd': '+ Add credential',
+  'hosts.credName': 'Credential name (alphanumeric + underscore)',
+  'hosts.credKeyPath': 'Key file path',
+  'hosts.credPassword': 'Password',
+  'hosts.credSave': 'Save credential',
+  'hosts.credCancel': 'Cancel',
   'hubs.title': 'Work-hub Management',
   'hubs.empty': '(no work-hubs)',
   'hubs.titlePlaceholder': 'Title (required)',
@@ -275,6 +291,26 @@ const en = {
   'sb.time.years': '{n}y',
   'hero.empty': '(no work-hubs yet — create one in the sidebar or Settings)',
   'hero.meta': '{n} ws · {m} sessions',
+  // Permission-mode selector (below the input; work-hub logic)
+  'pm.title': 'work-hub permission mode',
+  'pm.custom': 'Custom',
+  'pm.custom.desc': 'Use each workspace permission as configured in the work-hub',
+  'pm.readOnly': 'Read Only',
+  'pm.readOnly.desc': 'All workspaces of this work-hub become read-only',
+  'pm.write': 'Workhub Write',
+  'pm.write.desc': 'All workspaces of this work-hub become writable',
+  'pm.full': 'Full Access',
+  'pm.full.desc': 'All hosts involved in this work-hub become writable',
+  'pm.write.confirm.title': 'Enable Workhub Write?',
+  'pm.write.confirm.desc': 'These workspaces currently read-only will become writable:',
+  'pm.write.confirm.enable': 'Enable Workhub Write',
+  'pm.full.confirm.title': 'Enable Full Access?',
+  'pm.full.confirm.desc': 'Full access makes every host involved in this work-hub (including remote) writable and reduces confirmation steps. Only use it when you trust the current task.',
+  'pm.full.confirm.upgrades': 'These workspaces currently read-only will become writable:',
+  'pm.full.confirm.remote': 'Remote hosts involved:',
+  'pm.full.confirm.enable': 'Enable Full Access',
+  'pm.confirm.ack': 'I understand the risks and want to continue',
+  'pm.confirm.cancel': 'Cancel',
 }
 
 // ---------------------------------------------------------------------------
@@ -435,13 +471,6 @@ const CSS = [
   '.wh-editActions{justify-content:flex-end;align-items:center;gap:8px;display:flex}',
   // 设置页"添加项"卡片/按钮与上一项之间加边距（原生 settings-models rows 间距 8px + 12px）
   '.wh-rows + .wh-addBtn,.wh-rows + .wh-addCard{margin-top:12px}',
-  // 引导卡
-  '.wh-guide{display:flex;flex-direction:column;gap:10px;border:1px solid var(--dsw-alias-border-l2);border-radius:16px;padding:14px 16px;background:var(--dsw-alias-bg-layer-1)}',
-  '.wh-guideStep{display:flex;align-items:flex-start;gap:10px}',
-  '.wh-guideDot{flex:none;margin-top:3px}',
-  '.wh-guideBody{min-width:0}',
-  '.wh-guideTitle{margin:0;color:var(--dsw-alias-label-primary);font-size:13px;font-weight:600;line-height:20px}',
-  '.wh-guideDesc{margin:1px 0 0;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px}',
   // 反馈横幅（tinted，文本防溢出）
   '.wh-banner{display:flex;align-items:center;gap:8px;border-radius:12px;padding:8px 12px;font-size:13px;line-height:20px;min-width:0}',
   '.wh-banner > span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
@@ -455,6 +484,26 @@ const CSS = [
   '.wh-menuLabel{display:flex;align-items:center;gap:10px;min-width:0}',
   '.wh-menuLabelTitle{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
   '.wh-menuLabelMeta{flex:none;color:var(--dsw-alias-label-tertiary);font-size:12px;line-height:18px}',
+  // 权限 chip（替换原生 PermissionSelect：视觉同款 pill，28px / 圆角 24 / 次要文字色）
+  // 隐藏原生 chip：类名来自 dsh-client-ui-conversation 的 PermissionSelect.module.css
+  // （.Sh0Q9G_trigger 为其 trigger 根类；DSH 升级若变类名需同步更新）。
+  '.Sh0Q9G_trigger{display:none}',
+  // 原生 chip 藏匿后，其容器 .modes 仍占位（原生 chip 被 Menu 包装层包裹，
+  // 无法用 :has 判空折叠）：本 chip 用自有容器 .wh-permWrap 左移 16px，
+  // 抵消空 .modes 的双 gap（16+16=32px → 16px，与原生一致）。plan 激活时
+  // .modes 有内容，chip 位于 plan 之后，视觉同样合理。
+  '.wh-permWrap{margin-left:-16px}',
+  '.wh-permTrigger{min-width:0;max-width:220px;height:28px;color:var(--dsw-alias-label-secondary);cursor:pointer;background:transparent;border:none;border-radius:24px;outline:none;align-items:center;gap:4px;padding:0 4px 0 8px;font-size:13px;font-weight:500;line-height:20px;display:inline-flex}',
+  '.wh-permTrigger:hover:not(:disabled){background:var(--dsw-alias-interactive-bg-hover)}',
+  '.wh-permTrigger:focus-visible{box-shadow:0 0 0 2px var(--dsw-alias-border-l3)}',
+  '.wh-permTrigger:disabled{color:var(--dsw-alias-label-dimmed);cursor:default}',
+  '.wh-permIcon{flex:none;display:inline-flex}',
+  '.wh-permIcon svg{width:14px;height:14px}',
+  '.wh-permLabel{text-overflow:ellipsis;white-space:nowrap;min-width:0;overflow:hidden}',
+  '.wh-permChevron{display:inline-flex;flex:0 0 auto;color:var(--dsw-alias-label-caption);transition:transform 120ms ease}',
+  '.wh-permChevronOpen{transform:rotate(180deg)}',
+  // 窄容器下隐藏文字只留图标（对齐原生 @container 规则）
+  '@container (width<=460px){.wh-permTrigger:has(.wh-permIcon) .wh-permLabel{display:none}}',
 ].join('')
 
 const CSS_TAG = `${PLUGIN_ID}/WorkHub.module.css`
@@ -477,34 +526,6 @@ function cx(...parts) {
 // ---------------------------------------------------------------------------
 // 小部件与状态工具
 // ---------------------------------------------------------------------------
-
-/** 三步引导：按数据推导每步状态（done / ongoing / pending）。 */
-function StepGuide({ hasHosts, hasHubs, hasWorkspaces, t }) {
-  const steps = [
-    { title: t('guide.step1'), desc: t('guide.step1.desc'), done: hasHosts },
-    { title: t('guide.step2'), desc: t('guide.step2.desc'), done: hasHubs },
-    { title: t('guide.step3'), desc: t('guide.step3.desc'), done: hasWorkspaces },
-  ]
-  const allDone = steps.every((s) => s.done)
-  let next = false
-  const rows = steps.map((s) => {
-    const state = s.done ? 'done' : !next ? ((next = true), 'ongoing') : 'pending'
-    return h(
-      'div',
-      { key: s.title, className: 'wh-guideStep' },
-      h('div', { className: 'wh-guideDot' }, h(StateDot, { state })),
-      h('div', { className: 'wh-guideBody' }, h('p', { className: 'wh-guideTitle' }, s.title), h('p', { className: 'wh-guideDesc' }, s.desc)),
-    )
-  })
-  return h(
-    'section',
-    { className: 'wh-guide' },
-    h('h3', { className: 'wh-guideTitle' }, t('guide.title')),
-    h('p', { className: 'wh-guideDesc' }, t('guide.desc')),
-    ...rows,
-    allDone ? h('p', { className: 'wh-guideDesc' }, t('guide.done')) : null,
-  )
-}
 
 /** hostStatuses 单条 → StateDot state（缺失/未知 → done，健康常绿，不出现加载态）。 */
 function dotForStatus(status) {
@@ -559,6 +580,120 @@ function timeLabel(updatedAt, now, t) {
 // ---------------------------------------------------------------------------
 // 设置页（2.2）— 对齐 settings-models 的 section 体系
 // ---------------------------------------------------------------------------
+
+/**
+ * 凭据选择器：下拉选已有凭据（workhub 约定 {名}_SERVER_KEY/_PSW_CREDENTIAL），
+ * 或展开"添加凭据"小表单（凭据名 + 类型 + 口令/密钥文件路径）。
+ * props: { credentials, value, onSelect(ref,type), call, refreshCredentials, busy, disabled, t }
+ */
+function CredentialSelect(props) {
+  const { credentials, value, onSelect, call, refreshCredentials, busy, disabled, t } = props
+  const [addOpen, setAddOpen] = React.useState(false)
+  const [credName, setCredName] = React.useState('')
+  const [credType, setCredType] = React.useState('key')
+  const [credPassword, setCredPassword] = React.useState('')
+  const [credKeyPath, setCredKeyPath] = React.useState('')
+  const [credError, setCredError] = React.useState(null)
+  const [credBusy, setCredBusy] = React.useState(false)
+
+  const onChange = (ref) => {
+    if (ref === '__add') {
+      setAddOpen(true)
+      return
+    }
+    setAddOpen(false)
+    const cred = credentials.find((c) => c.ref === ref)
+    if (onSelect) onSelect(ref, cred ? cred.type : 'key')
+  }
+
+  const onSaveCredential = async () => {
+    setCredBusy(true)
+    setCredError(null)
+    try {
+      const request = { name: credName.trim(), type: credType }
+      if (credType === 'key') request.keyFilePath = credKeyPath.trim()
+      else request.password = credPassword
+      const res = await call('workhub/addCredential', { request })
+      if (!res || res.ok !== true) {
+        setCredError((res && res.error && res.error.message) || 'addCredential failed')
+        return
+      }
+      if (typeof refreshCredentials === 'function') await refreshCredentials()
+      if (onSelect) onSelect(res.value.ref, credType)
+      setAddOpen(false)
+      setCredName('')
+      setCredPassword('')
+      setCredKeyPath('')
+    } catch (err) {
+      setCredError(err instanceof Error ? err.message : String(err))
+    } finally {
+      setCredBusy(false)
+    }
+  }
+
+  const options = credentials.map((c) =>
+    h('option', { key: c.ref, value: c.ref }, `${c.name} (${c.type})`),
+  )
+  // 当前值不在列表（历史/手填 ref）时补一项，避免 select 空白
+  if (value && !credentials.some((c) => c.ref === value)) {
+    options.unshift(h('option', { key: value, value }, value))
+  }
+  options.push(h('option', { key: '__add', value: '__add' }, t('hosts.credAdd')))
+
+  return h(
+    React.Fragment,
+    null,
+    h('select', { className: 'wh-editSelect wh-editSelectSm', value: value, disabled: disabled || busy || credBusy, onChange: (e) => onChange(e.target.value) }, options),
+    addOpen
+      ? h(
+          'div',
+          { className: 'wh-credAdd' },
+          h(
+            'div',
+            { className: 'wh-editGrid' },
+            h(
+              'label',
+              { className: 'wh-editField' },
+              h('span', { className: 'wh-editLabel' }, t('hosts.credName')),
+              h(Input, { className: 'wh-editInputMd', placeholder: t('hosts.credName'), value: credName, disabled: credBusy, onChange: (e) => setCredName(e.target.value) }),
+            ),
+            h(
+              'label',
+              { className: 'wh-editField' },
+              h('span', { className: 'wh-editLabel' }, t('hosts.sshAuthType')),
+              h(
+                'select',
+                { className: 'wh-editSelect wh-editSelectSm', value: credType, disabled: credBusy, onChange: (e) => setCredType(e.target.value) },
+                h('option', { value: 'key' }, 'key'),
+                h('option', { value: 'password' }, 'password'),
+              ),
+            ),
+            h(
+              'label',
+              { className: 'wh-editField wh-editFieldFull' },
+              h('span', { className: 'wh-editLabel' }, credType === 'key' ? t('hosts.credKeyPath') : t('hosts.credPassword')),
+              h(Input, {
+                className: 'wh-editInputMd',
+                type: credType === 'password' ? 'password' : 'text',
+                placeholder: credType === 'key' ? t('hosts.credKeyPath') : t('hosts.credPassword'),
+                value: credType === 'key' ? credKeyPath : credPassword,
+                disabled: credBusy,
+                onChange: (e) => (credType === 'key' ? setCredKeyPath(e.target.value) : setCredPassword(e.target.value)),
+              }),
+            ),
+          ),
+          credError ? h('div', { className: 'wh-banner wh-bannerError' }, h('span', null, credError)) : null,
+          h(
+            'div',
+            { className: 'wh-editActions' },
+            h(Button, { type: 'button', variant: 'primary', size: 'sm', disabled: credBusy || !credName.trim() || (credType === 'key' ? !credKeyPath.trim() : !credPassword), onClick: onSaveCredential }, t('hosts.credSave')),
+            h(Button, { type: 'button', variant: 'ghost', size: 'sm', disabled: credBusy, onClick: () => setAddOpen(false) }, t('hosts.credCancel')),
+          ),
+        )
+      : null,
+  )
+}
+
 function WorkHubSection(props) {
   const { t, call } = props
 
@@ -587,6 +722,7 @@ function WorkHubSection(props) {
   const [editSshUsername, setEditSshUsername] = React.useState('')
   const [editSshAuthType, setEditSshAuthType] = React.useState('key')
   const [editSshCredentialRef, setEditSshCredentialRef] = React.useState('')
+  const [credentials, setCredentials] = React.useState([])
   const [deleteHostId, setDeleteHostId] = React.useState(null)
   const [deleteHostAck, setDeleteHostAck] = React.useState(false)
 
@@ -608,12 +744,18 @@ function WorkHubSection(props) {
     setLoading(true)
     setError(null)
     try {
-      const [all, st] = await Promise.all([call('workhub/listAll', {}), call('workhub/hostStatuses', {})])
+      const [all, st, creds] = await Promise.all([
+        call('workhub/listAll', {}),
+        call('workhub/hostStatuses', {}),
+        call('workhub/listCredentials', {}),
+      ])
       if (all && all.ok === true) setView(all.value)
       else setError((all && all.error && all.error.message) || 'workhub/listAll failed')
       // hostStatuses 失败静默降级：statuses 保持 null → 聚合状态全部 done（健康常绿）
       if (st && st.ok === true) setStatuses(st.value)
       else setStatuses(null)
+      if (creds && creds.ok === true) setCredentials(creds.value.credentials ?? [])
+      else setCredentials([])
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err))
     } finally {
@@ -854,20 +996,21 @@ function WorkHubSection(props) {
                   ),
                   h(
                     'label',
-                    { className: 'wh-editField' },
-                    h('span', { className: 'wh-editLabel' }, t('hosts.sshAuthType')),
-                    h(
-                      'select',
-                      { className: 'wh-editSelect wh-editSelectSm', value: editSshAuthType, disabled: busy, onChange: (event) => setEditSshAuthType(event.target.value) },
-                      h('option', { value: 'key' }, 'key'),
-                      h('option', { value: 'password' }, 'password'),
-                    ),
-                  ),
-                  h(
-                    'label',
                     { className: 'wh-editField wh-editFieldFull' },
-                    h('span', { className: 'wh-editLabel' }, t('hosts.sshCredentialRef')),
-                    h(Input, { className: 'wh-editInputMd', value: editSshCredentialRef, disabled: busy, onChange: (event) => setEditSshCredentialRef(event.target.value) }),
+                    h('span', { className: 'wh-editLabel' }, t('hosts.cred')),
+                    h(CredentialSelect, {
+                      credentials,
+                      value: editSshCredentialRef,
+                      onSelect: (ref, type) => {
+                        setEditSshCredentialRef(ref)
+                        setEditSshAuthType(type)
+                      },
+                      call,
+                      refreshCredentials: refresh,
+                      busy,
+                      disabled: busy,
+                      t,
+                    }),
                   ),
                 )
               : null,
@@ -965,20 +1108,21 @@ function WorkHubSection(props) {
                   ),
                   h(
                     'label',
-                    { className: 'wh-editField' },
-                    h('span', { className: 'wh-editLabel' }, t('hosts.sshAuthType')),
-                    h(
-                      'select',
-                      { className: 'wh-editSelect wh-editSelectSm', value: sshAuthType, disabled: busy, onChange: (event) => setSshAuthType(event.target.value) },
-                      h('option', { value: 'key' }, 'key'),
-                      h('option', { value: 'password' }, 'password'),
-                    ),
-                  ),
-                  h(
-                    'label',
                     { className: 'wh-editField wh-editFieldFull' },
-                    h('span', { className: 'wh-editLabel' }, t('hosts.sshCredentialRef')),
-                    h(Input, { className: 'wh-editInputMd', placeholder: t('hosts.sshCredentialRef'), value: sshCredentialRef, disabled: busy, onChange: (event) => setSshCredentialRef(event.target.value) }),
+                    h('span', { className: 'wh-editLabel' }, t('hosts.cred')),
+                    h(CredentialSelect, {
+                      credentials,
+                      value: sshCredentialRef,
+                      onSelect: (ref, type) => {
+                        setSshCredentialRef(ref)
+                        setSshAuthType(type)
+                      },
+                      call,
+                      refreshCredentials: refresh,
+                      busy,
+                      disabled: busy,
+                      t,
+                    }),
                   ),
                 )
               : null,
@@ -1182,16 +1326,8 @@ function WorkHubSection(props) {
         ? h('div', { className: 'wh-banner wh-bannerNotice', role: 'status' }, h(StateDot, { state: 'done' }), h('span', null, notice))
         : null
 
-  // 引导：数据为空时显示三步引导
-  const showGuide = !loading && hosts.length === 0 && workhubs.length === 0
-  const guide = showGuide
-    ? StepGuide({
-        hasHosts: hosts.length > 0,
-        hasHubs: workhubs.length > 0,
-        hasWorkspaces: workspaces.length > 0,
-        t,
-      })
-    : null
+  // 引导已移除：插件 apply 时自动创建默认本机主机并迁移既有 workspace，
+  // 设置页无需再引导"添加主机"。
 
   return h(
     'div',
@@ -1208,7 +1344,6 @@ function WorkHubSection(props) {
       h(Button, { type: 'button', variant: 'ghost', size: 'sm', disabled: busy || loading, icon: h(IconRefreshOutline16, { size: 14 }), onClick: refresh }, t('refresh')),
     ),
     banner,
-    guide,
     loading ? h('div', { className: 'wh-empty' }, t('loading')) : null,
     hostsCard,
     hubsCard,
@@ -1906,9 +2041,247 @@ function WorkHubBrowser(props) {
 // ---------------------------------------------------------------------------
 // 插件主体
 // ---------------------------------------------------------------------------
+
+/** 权限模式元数据（选项顺序即菜单顺序；custom 为默认项，可再次选中）。 */
+const PERM_MODE_META = [
+  { id: 'custom', labelKey: 'pm.custom', descKey: 'pm.custom.desc' },
+  { id: 'read-only', labelKey: 'pm.readOnly', descKey: 'pm.readOnly.desc' },
+  { id: 'workhub-write', labelKey: 'pm.write', descKey: 'pm.write.desc' },
+  { id: 'full-access', labelKey: 'pm.full', descKey: 'pm.full.desc' },
+]
+
+// 原生权限图标（抄自 dsh-client-ui-conversation 的 permissionGlyphs，逐 path 一致）
+const SHIELD_OUTLINE =
+  'M8.20554 0.899994L14.7901 3.36857V7.01026C14.7901 12 11.0466 14.2103 8.20554 15.3C5.36446 14.2103 1.62012 12 1.62012 7.01026V3.36857L8.20554 0.899994Z'
+const GLYPH_PATHS = {
+  custom: [{ d: SHIELD_OUTLINE, stroke: true }],
+  'read-only': [
+    { d: SHIELD_OUTLINE, stroke: true },
+    { d: 'M12.1654 5.7552L8.9447 9.41475C8.73044 9.65816 8.53628 9.8804 8.35774 10.0423C8.1713 10.2114 7.94235 10.3717 7.64016 10.4254C7.48207 10.4535 7.32 10.4552 7.16151 10.4294C6.85843 10.3801 6.62728 10.2223 6.43836 10.0559C6.25752 9.89653 6.06037 9.67732 5.84264 9.43705L4.72925 8.20897L5.63557 7.38707L6.74897 8.61594C6.98603 8.87755 7.12974 9.03533 7.24673 9.13839C7.31033 9.19443 7.34485 9.21476 7.35823 9.22122C7.38068 9.22484 7.40352 9.22515 7.42593 9.22122C7.40522 9.22502 7.42893 9.23294 7.53583 9.136C7.65132 9.03126 7.79316 8.87139 8.02643 8.60638L11.2479 4.94763L12.1654 5.7552Z', fill: true },
+  ],
+  'workhub-write': [
+    { d: 'M8.08887 0.251709C8.20479 0.23085 8.32486 0.241168 8.43652 0.282959L15.0215 2.75171C15.2787 2.84819 15.4492 3.09414 15.4492 3.3689V7.0105C15.4492 7.10986 15.4441 7.2081 15.4414 7.30542C15.0285 7.07175 14.5905 6.87695 14.1309 6.73022V3.82495L8.20508 1.60327L2.2793 3.82495V7.0105C2.27936 9.7171 3.4745 11.5379 5.02734 12.7947C5.01025 12.9942 5 13.1962 5 13.4001C5.00001 13.7617 5.02722 14.1169 5.08008 14.4636C2.91555 13.0393 0.961014 10.752 0.960938 7.0105V3.3689C0.960938 3.09417 1.13146 2.84821 1.38867 2.75171L7.97461 0.282959L8.08887 0.251709Z', fill: true },
+    { d: 'M11.3525 5.64688V6.85688H5V5.64688H11.3525Z', fill: true },
+    { d: 'M9.5824 8.29376V9.50376H5V8.29376H9.5824Z', fill: true },
+    { d: 'M14.6647 15.6852H10.0338C10.3878 15.3751 10.7567 15.0517 11.0772 14.7706C11.2531 14.6164 11.4144 14.4746 11.5511 14.3547H14.6647V15.6852Z', fill: true },
+    { d: 'M8.14852 14.1308L7.33925 15.4976C7.22458 15.6912 7.42245 15.9194 7.63037 15.8333L9.09785 15.2254L15.0399 10.0719L14.0905 8.97733L8.14852 14.1308Z', fill: true },
+  ],
+  'full-access': [
+    { d: SHIELD_OUTLINE, stroke: true },
+    { d: 'M9.10094 4.5V8.75939H7.59888V4.5H9.10094Z', fill: true },
+    { d: 'M9.10094 9.8114V11.5H7.59888V9.8114H9.10094Z', fill: true },
+  ],
+}
+
+/** 权限图标（与原生 permissionGlyphs 完全同构；custom 无图标）。 */
+function PermGlyph({ mode }) {
+  const paths = GLYPH_PATHS[mode]
+  if (!paths) return null
+  return h(
+    'svg',
+    { width: 16, height: 16, viewBox: '0 0 16 16', fill: 'none', 'aria-hidden': true },
+    paths.map((p, i) =>
+      h('path', {
+        key: i,
+        d: p.d,
+        ...(p.stroke ? { stroke: 'currentColor', strokeWidth: 1.31831, strokeLinejoin: 'round' } : {}),
+        ...(p.fill ? { fill: 'currentColor' } : {}),
+      }),
+    ),
+  )
+}
+
+/**
+ * 输入框下方权限 chip（work-hub 逻辑，替换原生 PermissionSelect）。
+ *
+ * - 数据：host RPC `workhub/permissionStatus`（模式 + 各工作区生效权限 +
+ *   readOnlyUpgrades + remoteHosts）；
+ * - 交互：Menu 选模式；Workhub Write 存在只读工作区时弹确认（列出将被升级的
+ *   目录）；Full Access 恒弹确认（额外列出只读升级项与涉及远程主机）；
+ * - 应用：RPC `workhub/setPermissionMode`（写入 work-hub 域存储，enforce/remote 按模式生效）。
+ * 会话未归属 work-hub 时不渲染（归属后自动出现）。
+ */
+function WorkHubPermissionChip(props) {
+  const { t, call } = props
+  // session 作用域槽：inject 面按框架约定注入 sessionId（ui-goal 同款）；
+  // 另兜底 zone.session（input.left 的 renderSlot 传入 { session, input }）。
+  const sessionId = props.sessionId ?? props.session?.sessionId ?? props.session?.id
+  const [status, setStatus] = React.useState('idle')
+  const [data, setData] = React.useState(null)
+  const [open, setOpen] = React.useState(false)
+  const [confirming, setConfirming] = React.useState(null)
+  const [acknowledged, setAcknowledged] = React.useState(false)
+
+  const load = React.useCallback(async () => {
+    if (!sessionId) {
+      setData(null)
+      return
+    }
+    setStatus('loading')
+    try {
+      // workhub RPC 信封约定：{ request: {...} }（与侧边栏 deleteEmptySession 同款）
+      const res = await call('workhub/permissionStatus', { request: { sessionId } })
+      if (!res.ok) throw new Error(res.error?.message ?? 'permission status failed')
+      setData(res.value.bound ? res.value : null)
+      setStatus('ready')
+    } catch {
+      setStatus('error')
+    }
+  }, [sessionId, call])
+
+  React.useEffect(() => {
+    load()
+  }, [load])
+
+  const apply = React.useCallback(
+    async (mode) => {
+      if (!sessionId) return
+      setStatus('saving')
+      try {
+        const res = await call('workhub/setPermissionMode', { request: { sessionId, mode } })
+        if (!res.ok) throw new Error(res.error?.message ?? 'mode switch failed')
+        await load()
+      } catch {
+        setStatus('error')
+      }
+    },
+    [sessionId, call, load],
+  )
+
+  const choose = (mode) => {
+    setOpen(false)
+    if (!data || mode === data.mode) return
+    if (mode === 'workhub-write' && (data.readOnlyUpgrades ?? []).length > 0) {
+      setAcknowledged(false)
+      setConfirming('workhub-write')
+      return
+    }
+    if (mode === 'full-access') {
+      setAcknowledged(false)
+      setConfirming('full-access')
+      return
+    }
+    apply(mode)
+  }
+
+  if (status === 'idle' || status === 'loading') return null
+  if (data === null) return null // 未归属 work-hub：不渲染
+
+  const upgrades = data.readOnlyUpgrades ?? []
+  const remoteHosts = data.remoteHosts ?? []
+  const current = PERM_MODE_META.find((m) => m.id === data.mode) ?? PERM_MODE_META[0]
+  const busy = status === 'saving'
+
+  const dialog =
+    confirming === 'workhub-write'
+      ? {
+          title: t('pm.write.confirm.title'),
+          description: t('pm.write.confirm.desc') + '\n' + upgrades.map((u) => `· ${u.dir}`).join('\n'),
+          confirmLabel: t('pm.write.confirm.enable'),
+        }
+      : confirming === 'full-access'
+        ? {
+            title: t('pm.full.confirm.title'),
+            description:
+              (upgrades.length > 0 ? t('pm.full.confirm.upgrades') + '\n' + upgrades.map((u) => `· ${u.dir}`).join('\n') + '\n\n' : '') +
+              (remoteHosts.length > 0
+                ? t('pm.full.confirm.remote') + '\n' + remoteHosts.map((h) => `· ${h.name}`).join('\n')
+                : t('pm.full.confirm.desc')),
+            confirmLabel: t('pm.full.confirm.enable'),
+          }
+        : null
+
+  return h(
+    React.Fragment,
+    null,
+    h('div', { className: 'wh-permWrap' }, h(Menu, {
+      open,
+      onClose: () => setOpen(false),
+      items: PERM_MODE_META.map((m) => ({
+        id: m.id,
+        label: t(m.labelKey),
+        ...(t(m.descKey) ? { detail: t(m.descKey) } : {}),
+        icon: h(PermGlyph, { mode: m.id }),
+      })),
+      selectedId: data.mode,
+      onSelect: choose,
+      // 与原生 PermissionSelect 一致：side='top'，align 用默认 'start'
+      side: 'top',
+      portal: true,
+      anchor: h(
+        'button',
+        {
+          type: 'button',
+          className: 'wh-permTrigger',
+          'aria-haspopup': 'menu',
+          'aria-expanded': open,
+          disabled: busy || status === 'error',
+          title: t('pm.title'),
+          onClick: () => setOpen((v) => !v),
+        },
+        h('span', { className: 'wh-permIcon' }, h(PermGlyph, { mode: data.mode })),
+        h('span', { className: 'wh-permLabel' }, t(current.labelKey)),
+        h(
+          'span',
+          { className: open ? 'wh-permChevron wh-permChevronOpen' : 'wh-permChevron', 'aria-hidden': true },
+          h(IconChevronDownOutline14, { size: 14 }),
+        ),
+      ),
+    })),
+    confirming !== null && dialog !== null
+      ? h(RiskConfirmation, {
+          open: true,
+          title: dialog.title,
+          description: dialog.description,
+          acknowledgeLabel: t('pm.confirm.ack'),
+          cancelLabel: t('pm.confirm.cancel'),
+          confirmLabel: dialog.confirmLabel,
+          acknowledged,
+          disabled: busy,
+          onAcknowledgedChange: setAcknowledged,
+          onCancel: () => {
+            setAcknowledged(false)
+            setConfirming(null)
+          },
+          onConfirm: () => {
+            const mode = confirming
+            setAcknowledged(false)
+            setConfirming(null)
+            if (mode) apply(mode)
+          },
+        })
+      : null,
+  )
+}
+
 function apply(ctx) {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-workhub: dictionaries')
   const t = ctx.locale.bind(NS)
+
+  // 输入框下方权限 chip：work-hub 权限模式（Custom/Read Only/Workhub Write/
+  // Full Access）。原生 PermissionSelect（conversation 写死、读 permissions 投影、
+  // 执行 /permission）被 CSS 隐藏（.Sh0Q9G_trigger）；本 chip 注入输入栏左侧
+  // conversation.input.left（list 槽，可共存；与原生 chip 同处 .leading 集群）。
+  // session 作用域槽的 inject 面按框架约定接收 sessionId（同 ui-goal input.dock）。
+  const permInjected = (sessionId) => {
+    const connection = ctx.get('connection')
+    return {
+      call: (method, args) => connection.rpc.call('/api', method, { args }),
+      sessionId,
+    }
+  }
+  ctx.slots.inject('conversation.input.left', () =>
+    ctx.slots.register(
+      {
+        name: 'conversation.input.left',
+        id: 'workhub-permission',
+        order: 20,
+        inject: permInjected,
+        locale: NS,
+      },
+      WorkHubPermissionChip,
+    ),
+  )
 
   // root 槽的 inject 面：零参函数，返回打进组件 props 的成员。
   // 这里注入 RPC 调用器（经统一 /api 通道；与 api-gateway client 同通道）。

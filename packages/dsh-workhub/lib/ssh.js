@@ -67,6 +67,7 @@ export function createSshTransport(deps = {}) {
     if (!cred || !cred.value) {
       throw new Error(`work-hub: credential '${ref}' is unresolved for host '${hostRecord.name}' (see ~/.dsh/.credentials.yaml)`)
     }
+    const value = cred.value
     const conn = new Client()
     await new Promise((resolve, reject) => {
       const onError = (err) => {
@@ -85,8 +86,8 @@ export function createSshTransport(deps = {}) {
         username: access.username,
         readyTimeout: 10000,
         ...(access.auth.type === 'key'
-          ? { privateKey: cred.value }
-          : { password: cred.value }),
+          ? { privateKey: value }
+          : { password: value }),
       })
     })
     return conn

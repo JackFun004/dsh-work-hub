@@ -43,17 +43,58 @@ node scripts/ssh-test-server.mjs                        # 或 python3 -c "...sta
 跟踪位置并返回 EOF，否则 ssh2 客户端循环读取导致 OOM；④ `/tmp` 与 `/private/tmp` 是符号链接，
 路径判定用 realpath 统一。
 
-## 装载（已配置）
+## 装载（一键，跨平台）
+
+**推荐**：用 `dsh-workhub-installer` 一键装载（Windows 用 junction、macOS/Linux 用符号链接，
+无需管理员权限；幂等，可重复执行）：
+
+```bash
+# 仓库内开发期（--source 指向 packages 根）
+npm exec --yes --package=<repo>/packages/dsh-workhub-installer -- \
+  dsh-workhub-install --profile web --source <repo>/packages
+
+# 发布后（安装器包携带两个插件依赖）
+npx dsh-workhub-install --profile web
+```
+
+安装器做四件事（全部幂等）：
+1. `~/.dsh/profiles/web/plugins/{dsh-workhub,dsh-client-ui-workhub}` 目录链接；
+2. `~/.dsh/profiles/node_modules/dsh-client-ui-workhub` 链接（client-modules 按包名解析）；
+3. `cordis.patch.yml` 幂等追加 `workhub` + `ui-workhub` 两个 insert 行；
+4. 确保 `dsh-workhub` 包内可解析 `ssh2`（P2 远程；惰性导入，缺失仅远程不可用）。
+
+等效手工配置（已装好时）：
 
 ```
-~/.dsh/profiles/web/plugins/dsh-workhub -> <repo>/packages/dsh-workhub   （软链）
+~/.dsh/profiles/web/plugins/dsh-workhub -> <repo>/packages/dsh-workhub   （软链/junction）
+~/.dsh/profiles/web/plugins/dsh-client-ui-workhub -> <repo>/packages/dsh-client-ui-workhub
+~/.dsh/profiles/node_modules/dsh-client-ui-workhub -> <repo>/packages/dsh-client-ui-workhub
 ~/.dsh/profiles/web/cordis.patch.yml:
   - insert:
       - id: workhub
         name: './plugins/dsh-workhub/lib/index.js'
+      - id: ui-workhub
+        name: 'dsh-client-ui-workhub'
 ```
 
 生效需重启 `dsh web`（loader 只在启动时读组成）。
+
+## 启动引导（默认本机 + 旧 workspace 自动迁移）
+
+插件 apply 时自动执行（`lib/bootstrap.js`，幂等可重复跑）：
+
+1. **默认本机**：hosts 表为空时自动创建 `本机`（type=local）——装好即有一台可用主机，
+   设置页不再引导"添加主机"。
+2. **workspace 迁移**：对 workspaceRegistry 中每个既有原生 workspace：
+   - 建同名 work-hub（同标题已存在或该目录已登记则复用，改名也不重复建）；
+   - 把其目录登记为该 hub 的本机工作区（`workspace-write`）；
+   - 把其会话并入该 hub 的会话索引（两路取并：registry `sessionIds` +
+     `sessionPersistence.list()` 按 cwd 精确匹配兜底）——旧会话立即出现在左侧
+     work-hub 列表，无需手工绑定。
+3. registry 在 apply 时可能尚未完成 init：引导会短轮询补跑（500ms~4s），并在每次
+   工具调用/会话事件时惰性重试；最终结果打印 `[workhub] bootstrap: ...` 日志。
+
+UI 侧不再显示"快速开始"三步引导（`dsh-client-ui-workhub` 已移除 StepGuide）。
 
 ## P3：Client 可调 RPC 层（dsh-client-ui-workhub 配套）
 

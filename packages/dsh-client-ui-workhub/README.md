@@ -39,17 +39,27 @@ node scripts/build.mjs               # 产出 lib/client.js (+ .map)
 
 ## 装载（需重启 `dsh web` 生效）
 
+**推荐**：直接用 `dsh-workhub-installer` 一键装载（`packages/dsh-workhub-installer`，
+跨平台 junction/符号链接，幂等）——它会同时处理下面 1、2 两步：
+
+```bash
+npm exec --yes --package=<repo>/packages/dsh-workhub-installer -- \
+  dsh-workhub-install --profile web --source <repo>/packages
+```
+
+等效手工配置：
+
 ### 1. 软链包（两处）
 
 ```bash
 # profile plugins 目录（与 dsh-workhub 同款组织方式）
-ln -s /Users/Admin/Projects/dsh-plugin/work-hub/packages/dsh-client-ui-workhub \
+ln -s <repo>/packages/dsh-client-ui-workhub \
       ~/.dsh/profiles/web/plugins/dsh-client-ui-workhub
 
 # 包名可解析（loader 的 entry name 必须是包名，client-modules/typert-loader 用它
 # 做 require.resolve("dsh-client-ui-workhub/package.json")；与 @deepseek-ai/*
 # 一致放在共享 node_modules 软链农场）
-ln -s /Users/Admin/Projects/dsh-plugin/work-hub/packages/dsh-client-ui-workhub \
+ln -s <repo>/packages/dsh-client-ui-workhub \
       ~/.dsh/profiles/node_modules/dsh-client-ui-workhub
 ```
 

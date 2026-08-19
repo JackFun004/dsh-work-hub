@@ -4,16 +4,18 @@
  * 执行模型（定稿于 FEASIBILITY.md §5）：远程零部署，强制点三选一——
  *   1. 远程有标准沙箱工具（bwrap/sandbox-exec）→ 沙箱内执行（与本地同构）；
  *   2. 无沙箱，或命令超出沙箱（静态预检命中）→ 转 DSH 审批（AI 给指令、人批准后执行）；
- *   3. 只读工作区 → 执行一律拒绝（不进入审批）。
+ *   3. 只读工作区（主机级模型）：目标主机全只读 → 直接拒绝；主机存在可写
+ *      工作区（越界执行/写）→ 转审批（用户决定），不在此层硬拒。
  *
  * 所有方法返回结构化结果（不抛错）：{ status: 'ok' | 'denied' | 'error', ... }。
  * transport 可注入 fake（冒烟测试直接验证矩阵，无需真实主机）。
  */
 import { bwrapCommand, requiresApproval } from './ssh.js'
+import { effectivePermission } from './modes.js'
 
 const PROBE_TTL_MS = 60_000
 
-export function createRemoteOperations({ entities, getApproval, transport, probeTTLMs = PROBE_TTL_MS }) {
+export function createRemoteOperations({ entities, getApproval, transport, probeTTLMs = PROBE_TTL_MS, modeOf }) {
   /** hostId -> { runner, available, at }（内存缓存，TTL 过期重探；不落域） */
   const probeCache = new Map()
 
@@ -76,7 +78,14 @@ export function createRemoteOperations({ entities, getApproval, transport, probe
     }
   }
 
-  /** 执行：按权限矩阵决定沙箱 / 审批 / 拒绝。 */
+  /** 会话 → 权限模式（custom 语义缺省）；无 modeOf 提供者时恒 custom。 */
+  const sessionMode = (agent) => {
+    if (typeof modeOf !== 'function') return undefined
+    const sid = agent?.session?.id ?? agent?.sessionId
+    return modeOf(sid)
+  }
+
+  /** 执行：按权限矩阵决定沙箱 / 审批 / 拒绝（会话模式覆盖生效权限）。 */
   async function exec({ workspaceId, command, agent, toolName = 'workhub_exec' }) {
     let workspace, host, workHub
     try {
@@ -89,13 +98,27 @@ export function createRemoteOperations({ entities, getApproval, transport, probe
     }
     const hostProblem = hostError(host)
     if (hostProblem) return { status: 'error', error: hostProblem }
-    if (workspace.permission === 'read-only') {
+    const permission = effectivePermission(workspace.permission, sessionMode(agent))
+    // 主机级模型：只读工作区仅在目标主机全只读时直接拒绝（fail closed）；
+    // 主机存在可写工作区 → 越界执行转审批（用户决定），不在此层硬拒。
+    if (permission === 'read-only' && entities.hostAllReadOnly(host.id)) {
       return { status: 'denied', reason: `workspace '${workHub?.title ?? ''}' / '${workspace.dir}' is read-only; execution is not allowed` }
     }
     try {
-      if (workspace.permission === 'danger-full-access') {
+      if (permission === 'danger-full-access') {
         const res = await transport.exec(host, command)
         return { status: 'ok', mode: 'direct', code: res.code, stdout: res.stdout, stderr: res.stderr }
+      }
+      // 只读工作区（但主机存在可写工作区）→ 越界执行转审批
+      if (permission === 'read-only') {
+        const a = await askApproval({
+          agent,
+          toolName,
+          reason: `[work-hub] 越界执行只读工作区（主机存在可写工作区）：host=${host.name} workspace=${workspace.dir}\ncommand: ${command}`,
+        })
+        if (a.outcome !== 'allowed-once') return { status: 'denied', mode: 'approval', outcome: a.outcome, note: a.note ?? a.error }
+        const res = await transport.exec(host, command)
+        return { status: 'ok', mode: 'approved', code: res.code, stdout: res.stdout, stderr: res.stderr }
       }
       // workspace-write：静态预检命中 → 直接审批
       if (requiresApproval(command)) {
@@ -153,7 +176,7 @@ export function createRemoteOperations({ entities, getApproval, transport, probe
     }
   }
 
-  async function writeFile({ workspaceId, path, content }) {
+  async function writeFile({ workspaceId, path, content, agent, toolName = 'workhub_writeFile' }) {
     let workspace, host, workHub
     try {
       const r = workspaceOf(workspaceId)
@@ -165,16 +188,27 @@ export function createRemoteOperations({ entities, getApproval, transport, probe
     }
     const hostProblem = hostError(host)
     if (hostProblem) return { status: 'error', error: hostProblem }
-    if (workspace.permission === 'read-only') {
+    const permission = effectivePermission(workspace.permission, sessionMode(agent))
+    // 主机级模型：只读工作区仅在目标主机全只读时直接拒绝；否则越界写转审批。
+    if (permission === 'read-only' && entities.hostAllReadOnly(host.id)) {
       return { status: 'denied', reason: `workspace '${workHub?.title ?? ''}' / '${workspace.dir}' is read-only; writes are not allowed` }
     }
     const remote = resolveRemotePath(workspace, path)
-    if (workspace.permission === 'workspace-write' && !withinWorkspace(workspace, remote)) {
+    if (permission === 'workspace-write' && !withinWorkspace(workspace, remote)) {
       return { status: 'error', path: remote, error: `path '${remote}' is outside workspace '${workspace.dir}' (workspace-write allows writes only inside the workspace)` }
     }
     try {
+      if (permission === 'read-only') {
+        // 越界写：转审批（主机存在可写工作区），批准后执行
+        const a = await askApproval({
+          agent,
+          toolName,
+          reason: `[work-hub] 越界写只读工作区（主机存在可写工作区）：host=${host.name} workspace=${workspace.dir}\npath: ${remote}`,
+        })
+        if (a.outcome !== 'allowed-once') return { status: 'denied', mode: 'approval', outcome: a.outcome, note: a.note ?? a.error }
+      }
       await transport.writeFile(host, remote, content)
-      return { status: 'ok', path: remote, mode: workspace.permission === 'danger-full-access' ? 'direct' : 'workspace-scoped' }
+      return { status: 'ok', path: remote, mode: permission === 'danger-full-access' ? 'direct' : permission === 'read-only' ? 'approved' : 'workspace-scoped' }
     } catch (err) {
       return { status: 'error', path: remote, error: String(err && err.message ? err.message : err) }
     }
